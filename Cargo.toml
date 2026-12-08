@@ -1,0 +1,14 @@
+[package]
+name = "scramble"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "scramble-game"
+path = "src/main.rs"
+
+[dependencies]
+macroquad = "0.4"
+
+[profile.dev]
+opt-level = 1

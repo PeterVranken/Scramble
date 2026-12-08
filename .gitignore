@@ -1,0 +1,5 @@
+target/
+bin-out/
+shots/
+scramble_scores.txt
+*.exe
