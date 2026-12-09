@@ -6,6 +6,7 @@ Here I present to you a video game of which I am the proud author. I own the cop
 .Scramble in action
 image::./ScreenShotScramble.jpg[Scramble in action, width="70%", pdfwidth="70%", align="center"]
 
+
 How does that fit together?
 
 On December 7, 2026, Deutschlandfunk, my favorite radio station, broadcast a podcast from their series "Understanding Artificial Intelligence" on the topic of reengineering. It was about how artificial intelligence was used by a team of experts to have the AI ​​rebuild widely known, large, and complex software packages. The AI ​​looks at the existing software and reprograms it independently. This isn't stealing existing source code, illegal disassembly, or copyright infringement. A new program is created that simply behaves like the existing one. However, this behavior is not subject to copyright.
@@ -18,13 +19,13 @@ The secret behind it is called `craft-everything`. ArtCraft, the team that repro
 
 After starting `craft-anything.exe`, I answered the first question, "What do you want to recreate?", by clicking "A game." Then, in the chat window with the AI, I entered the request quoted above and waited a while. The result is shown here: a slightly simplified clone of the successful 1980s video game Scramble. It's perfectly playable in this version; a short tutorial appears on the screen.
 
-After cloning the repository, you can build the application in a PowerShell window. The search path must include the MinGW GNUC compiler. (I used `mingw-w64-gcc-13.2.0-x64`.) After a `CD` to the root directory of the repository, the command line is then:
+After cloning the repository, you can build the application in a PowerShell window. The search path must include the MinGW GNU C compiler. (I used `mingw-w64-gcc-13.2.0-x64`.) After a `CD` to the root directory of the repository, the command line is then:
 
     cargo +stable-x86_64-pc-windows-gnu build --release
     
 The build produces the ready to use executable as `target\release\scramble-game.exe`.
 
-On a system where Microsoft Visual Studio is installed, it should also work with the simpler:
+On a system where Microsoft Visual Studio is installed, it should also work with the simpler:footnote:[If you decide to use GCC as underlaying toolchain, then you can use this simpler command line, too. Just undo the renaming of file `rust-toolchain.toml`.]
 
     cargo build --release
 
