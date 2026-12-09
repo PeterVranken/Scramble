@@ -4,7 +4,7 @@ Here I present to you a video game of which I am the proud author. I own the cop
 
 [[figScreenshot]]
 .Scramble in action
-image::./SreenShotScramble.jpg[Scramble in action, width="70%", pdfwidth="70%", align="center"]
+image::./ScreenShotScramble.jpg[Scramble in action, width="70%", pdfwidth="70%", align="center"]
 
 How does that fit together?
 
