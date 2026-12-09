@@ -2,17 +2,21 @@ First off: This repository is more of a story than a software project -- even th
 
 Here I present to you a video game of which I am the proud author. I own the copyright and am happy to make it available here under the GPL. It's written in Rust. So, am I an expert in game design? Unfortunately not. But at least a guru of Rust programming? Unfortunately not; I only know a few basics of this programming language.
 
+[[figScreenshot]]
+.Scramble in action
+image::./SreenShotScramble.jpg[Scramble in action, width="70%", pdfwidth="70%", align="center"]
+
 How does that fit together?
 
 On December 7, 2026, Deutschlandfunk, my favorite radio station, broadcast a podcast from their series "Understanding Artificial Intelligence" on the topic of reengineering. It was about how artificial intelligence was used by a team of experts to have the AI ​​rebuild widely known, large, and complex software packages. The AI ​​looks at the existing software and reprograms it independently. This isn't stealing existing source code, illegal disassembly, or copyright infringement. A new program is created that simply behaves like the existing one. However, this behavior is not subject to copyright.
 
 Fascinated by this news, I tried the same thing myself a day later. Was it a huge undertaking in terms of requirements management? Did I have to write a thousand requirements to precisely define what my program should be able to do? No! It didn't even require a complete sentence. To the question, "Which game should I make?", my answer was: "Scramble, a game from 1981." Literally nothing more was needed.
 
-Writing this story, in any case, took more time than creating the game itself -- which was in its current state after exactly 40 minutes. This includes the installation times for `craft-everything` and Rust, as well as my "learning curve." You can see I'm speechless.
+Writing this story, in any case, took more time than creating the game itself -- which was in its current state after exactly 40 minutes. This includes the installation times for `craft-everything` and Rust, as well as my "learning curve." I was stunned.
 
-The secret behind it is called `craft-everything`. ArtCraft, the team that reprogrammed these software packages using AI, incorporated its knowledge and experience into this AI application and made it available to others. It's available for download at link:https://github.com/storytold/craft-anything/releases/latest[GitHub^]. It's a surprisingly small binary, but it requires an online connection to an AI service like GitHub Copilot.
+The secret behind it is called `craft-everything`. ArtCraft, the team that reprogrammed these software packages using AI, incorporated their knowledge and experience into this AI application and made it available to others. It's available for download at link:https://github.com/storytold/craft-anything/releases/latest[GitHub^]. It's a surprisingly small binary, but it requires an online connection to an AI service like GitHub Copilot.
 
-After starting craft-anything.exe, I answered the first question, "What do you want to recreate?", by clicking "A game." Then, in the chat window with the AI, I entered the request quoted above and waited a while. The result is shown here: a slightly simplified clone of the successful 1980s video game Scramble. It's perfectly playable in this version; a short tutorial appears on the screen.
+After starting `craft-anything.exe`, I answered the first question, "What do you want to recreate?", by clicking "A game." Then, in the chat window with the AI, I entered the request quoted above and waited a while. The result is shown here: a slightly simplified clone of the successful 1980s video game Scramble. It's perfectly playable in this version; a short tutorial appears on the screen.
 
 After cloning the repository, you can build the application in a PowerShell window. The search path must include the MinGW GNUC compiler. (I used `mingw-w64-gcc-13.2.0-x64`.) After a `CD` to the root directory of the repository, the command line is then:
 
