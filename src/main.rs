@@ -1,4 +1,110 @@
+use macroquad::audio::{load_sound_from_bytes, play_sound, stop_sound, PlaySoundParams, Sound};
 use macroquad::prelude::*;
+
+const RATE: u32 = 22050;
+
+fn wav(samples: &[i16]) -> Vec<u8> {
+    let data_len = (samples.len() * 2) as u32;
+    let mut b = Vec::with_capacity(44 + samples.len() * 2);
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&(36 + data_len).to_le_bytes());
+    b.extend_from_slice(b"WAVEfmt ");
+    b.extend_from_slice(&16u32.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&RATE.to_le_bytes());
+    b.extend_from_slice(&(RATE * 2).to_le_bytes());
+    b.extend_from_slice(&2u16.to_le_bytes());
+    b.extend_from_slice(&16u16.to_le_bytes());
+    b.extend_from_slice(b"data");
+    b.extend_from_slice(&data_len.to_le_bytes());
+    for s in samples {
+        b.extend_from_slice(&s.to_le_bytes());
+    }
+    b
+}
+
+fn square(phase: f32) -> f32 {
+    if phase.fract() < 0.5 { 1.0 } else { -1.0 }
+}
+
+fn sweep(f0: f32, f1: f32, dur: f32, vol: f32) -> Vec<i16> {
+    let n = (dur * RATE as f32) as usize;
+    let mut phase = 0.0f32;
+    (0..n)
+        .map(|i| {
+            let t = i as f32 / n as f32;
+            phase += (f0 + (f1 - f0) * t) / RATE as f32;
+            (square(phase) * vol * (1.0 - t) * 32000.0) as i16
+        })
+        .collect()
+}
+
+fn noise(dur: f32, vol: f32) -> Vec<i16> {
+    let n = (dur * RATE as f32) as usize;
+    let mut r = Rng(0x1234_5678_9ABC_DEF1);
+    let mut held = 0.0f32;
+    (0..n)
+        .map(|i| {
+            let t = i as f32 / n as f32;
+            if i % 3 == 0 {
+                held = r.f() * 2.0 - 1.0;
+            }
+            (held * vol * (1.0 - t).powi(2) * 32000.0) as i16
+        })
+        .collect()
+}
+
+fn melody(notes: &[(f32, f32)], vol: f32) -> Vec<i16> {
+    let mut out = Vec::new();
+    for &(f, d) in notes {
+        let n = (d * RATE as f32) as usize;
+        let mut phase = 0.0f32;
+        for i in 0..n {
+            let t = i as f32 / n as f32;
+            phase += f / RATE as f32;
+            let env = if f == 0.0 { 0.0 } else { (1.0 - t).min(1.0) * (i as f32 / 200.0).min(1.0) };
+            out.push((square(phase) * vol * env * 32000.0) as i16);
+        }
+    }
+    out
+}
+
+struct Sounds {
+    laser: Sound,
+    bomb: Sound,
+    boom: Sound,
+    die: Sound,
+    alarm: Sound,
+    intro: Sound,
+    bgm: Sound,
+}
+
+async fn load_sounds() -> Sounds {
+    let mut die = noise(1.2, 0.9);
+    die.extend(vec![0; 0]);
+    let intro = melody(
+        &[(262.0, 0.15), (330.0, 0.15), (392.0, 0.15), (523.0, 0.3), (392.0, 0.15), (523.0, 0.15), (659.0, 0.4), (0.0, 0.8)],
+        0.4,
+    );
+    let am = [220.0, 261.6, 329.6, 261.6, 220.0, 261.6, 329.6, 440.0];
+    let g = [196.0, 246.9, 293.7, 246.9, 196.0, 246.9, 293.7, 392.0];
+    let mut notes = vec![];
+    for chord in [am, am, g, am] {
+        for f in chord {
+            notes.push((f, 0.16));
+        }
+    }
+    Sounds {
+        laser: load_sound_from_bytes(&wav(&sweep(1800.0, 400.0, 0.12, 0.45))).await.unwrap(),
+        bomb: load_sound_from_bytes(&wav(&sweep(900.0, 150.0, 0.35, 0.45))).await.unwrap(),
+        boom: load_sound_from_bytes(&wav(&noise(0.45, 0.8))).await.unwrap(),
+        die: load_sound_from_bytes(&wav(&die)).await.unwrap(),
+        alarm: load_sound_from_bytes(&wav(&sweep(1200.0, 1200.0, 0.12, 0.4))).await.unwrap(),
+        intro: load_sound_from_bytes(&wav(&intro)).await.unwrap(),
+        bgm: load_sound_from_bytes(&wav(&melody(&notes, 0.18))).await.unwrap(),
+    }
+}
 
 const W: f32 = 256.0;
 const H: f32 = 224.0;
@@ -296,6 +402,8 @@ struct Game {
     bombs_dropped: u32,
     kills: u32,
     hud_drawn: bool,
+    sfx: Vec<u8>,
+    alarm_t: f32,
 }
 
 fn overlap(a: &Rect, b: &Rect) -> bool {
@@ -336,6 +444,8 @@ impl Game {
             bombs_dropped: 0,
             kills: 0,
             hud_drawn: false,
+            sfx: vec![],
+            alarm_t: 0.0,
         }
     }
 
@@ -401,6 +511,7 @@ impl Game {
         self.boom(wx, wy, 40, WHITE);
         self.boom(wx, wy, 20, ORANGE);
         self.lives -= 1;
+        self.sfx.push(3);
         self.state = State::Dying;
         self.timer = 1.6;
         self.hi = self.hi.max(self.score);
@@ -477,6 +588,11 @@ impl Game {
         self.sx = (self.sx + dx).clamp(8.0, 150.0);
         self.sy = (self.sy + dy).clamp(22.0, 196.0);
         self.fuel = (self.fuel - FUEL_DRAIN * dt).max(0.0);
+        self.alarm_t -= dt;
+        if self.fuel < 25.0 && self.alarm_t <= 0.0 {
+            self.sfx.push(4);
+            self.alarm_t = 0.6;
+        }
 
         self.cooldown -= dt;
         if inp.fire && self.cooldown <= 0.0 && self.lasers.len() < 4 {
@@ -484,10 +600,12 @@ impl Game {
             self.lasers.push([wx, self.sy, wx]);
             self.cooldown = 0.12;
             self.shots += 1;
+            self.sfx.push(0);
         }
         if inp.bomb && self.bombs.len() < 2 {
             self.bombs.push([self.scroll + self.sx, self.sy + 3.0, self.speed + 35.0, 0.0]);
             self.bombs_dropped += 1;
+            self.sfx.push(1);
         }
 
         for l in &mut self.lasers {
@@ -595,6 +713,7 @@ impl Game {
             };
             self.score += pts;
             self.kills += 1;
+            self.sfx.push(2);
             if e.kind == Kind::Tank {
                 self.fuel = (self.fuel + FUEL_TANK).min(FUEL_MAX);
             }
@@ -831,6 +950,9 @@ async fn main() {
     let shot = arg("--screenshot");
     let test = arg("--self-test");
     let mut g = Game::new();
+    let sounds = if shot.is_none() && test.is_none() { Some(load_sounds().await) } else { None };
+    let mut muted = false;
+    let mut music: u8 = 0;
     let mut frame: u32 = 0;
     let (mut x0, mut x_right, mut y_up0, mut y_up1, mut scroll0, mut kills_before) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32, 0u32);
 
@@ -893,6 +1015,44 @@ async fn main() {
             }
         }
         g.update(dt, inp);
+        if let Some(s) = &sounds {
+            if is_key_pressed(KeyCode::M) {
+                muted = !muted;
+                stop_sound(&s.intro);
+                stop_sound(&s.bgm);
+                music = 0;
+            }
+            for code in g.sfx.drain(..) {
+                if muted {
+                    continue;
+                }
+                let snd = match code {
+                    0 => &s.laser,
+                    1 => &s.bomb,
+                    2 => &s.boom,
+                    3 => &s.die,
+                    _ => &s.alarm,
+                };
+                play_sound(snd, PlaySoundParams { looped: false, volume: 1.0 });
+            }
+            let want = match g.state {
+                State::Title => 1,
+                State::Playing | State::Complete => 2,
+                _ => 0,
+            };
+            if muted || want != music {
+                stop_sound(&s.intro);
+                stop_sound(&s.bgm);
+                music = 0;
+                if !muted && want != 0 {
+                    let m = if want == 1 { &s.intro } else { &s.bgm };
+                    play_sound(m, PlaySoundParams { looped: true, volume: 0.8 });
+                    music = want;
+                }
+            }
+        } else {
+            g.sfx.clear();
+        }
         let v = View::new();
         g.draw(&v);
 
